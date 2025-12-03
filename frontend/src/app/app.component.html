@@ -1,0 +1,187 @@
+<div class="min-h-screen py-8 px-4">
+  <div class="max-w-7xl mx-auto">
+    <!-- Header -->
+    <div class="text-center mb-12">
+      <h1 class="text-5xl font-bold bg-gradient-to-r from-purple-400 to-pink-600 bg-clip-text text-transparent mb-4">
+        🚗 Sistema de Gestão de Veículos
+      </h1>
+      <p class="text-gray-300 text-lg">Gerencie sua frota com eficiência e estilo</p>
+    </div>
+
+    <!-- Error Alert -->
+    <div *ngIf="error" class="mb-6 bg-red-500/10 border border-red-500 rounded-lg p-4 backdrop-blur-sm">
+      <div class="flex items-center">
+        <span class="text-red-400">⚠️ {{ error }}</span>
+        <button (click)="error = null" class="ml-auto text-red-400 hover:text-red-300">✕</button>
+      </div>
+    </div>
+
+    <!-- Add Button -->
+    <div class="mb-8 flex justify-end">
+      <button 
+        (click)="openModal()"
+        class="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-semibold py-3 px-6 rounded-lg shadow-lg transform transition hover:scale-105 flex items-center gap-2">
+        <span class="text-xl">+</span>
+        Adicionar Veículo
+      </button>
+    </div>
+
+    <!-- Loading State -->
+    <div *ngIf="loading" class="flex justify-center items-center py-20">
+      <div class="animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-purple-500"></div>
+    </div>
+
+    <!-- Empty State -->
+    <div *ngIf="!loading && vehicles.length === 0" class="text-center py-20">
+      <div class="text-6xl mb-4">🚙</div>
+      <h3 class="text-2xl font-semibold text-gray-300 mb-2">Nenhum veículo cadastrado</h3>
+      <p class="text-gray-400">Comece adicionando seu primeiro veículo!</p>
+    </div>
+
+    <!-- Vehicles Grid -->
+    <div *ngIf="!loading && vehicles.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div *ngFor="let vehicle of vehicles" 
+           class="bg-white/5 backdrop-blur-lg rounded-xl p-6 border border-white/10 hover:border-purple-500/50 transition-all duration-300 hover:shadow-xl hover:shadow-purple-500/20 transform hover:-translate-y-1">
+        
+        <!-- Vehicle Header -->
+        <div class="flex items-start justify-between mb-4">
+          <div>
+            <h3 class="text-2xl font-bold text-purple-400">{{ vehicle.placa }}</h3>
+            <p class="text-gray-400 text-sm">{{ vehicle.marca }} {{ vehicle.modelo }}</p>
+          </div>
+          <span class="bg-purple-500/20 text-purple-300 px-3 py-1 rounded-full text-sm font-semibold">
+            {{ vehicle.ano }}
+          </span>
+        </div>
+
+        <!-- Vehicle Details -->
+        <div class="space-y-2 mb-6">
+          <div class="flex justify-between text-sm">
+            <span class="text-gray-400">Chassi:</span>
+            <span class="text-gray-200 font-mono">{{ vehicle.chassi }}</span>
+          </div>
+          <div class="flex justify-between text-sm">
+            <span class="text-gray-400">Renavam:</span>
+            <span class="text-gray-200 font-mono">{{ vehicle.renavam }}</span>
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="flex gap-2">
+          <button 
+            (click)="openModal(vehicle)"
+            class="flex-1 bg-blue-500/20 hover:bg-blue-500/30 text-blue-300 font-semibold py-2 px-4 rounded-lg transition-all">
+            ✏️ Editar
+          </button>
+          <button 
+            (click)="deleteVehicle(vehicle.id)"
+            class="flex-1 bg-red-500/20 hover:bg-red-500/30 text-red-300 font-semibold py-2 px-4 rounded-lg transition-all">
+            🗑️ Excluir
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div *ngIf="showModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <div class="bg-slate-800 rounded-2xl shadow-2xl max-w-md w-full border border-white/10 transform transition-all">
+      <!-- Modal Header -->
+      <div class="bg-gradient-to-r from-purple-600 to-pink-600 p-6 rounded-t-2xl">
+        <h2 class="text-2xl font-bold text-white">
+          {{ editingVehicle ? '✏️ Editar Veículo' : '➕ Novo Veículo' }}
+        </h2>
+      </div>
+
+      <!-- Modal Body -->
+      <form (ngSubmit)="onSubmit()" class="p-6 space-y-4">
+        <div>
+          <label class="block text-sm font-semibold text-gray-300 mb-2">Placa</label>
+          <input 
+            type="text" 
+            [(ngModel)]="formData.placa" 
+            name="placa"
+            placeholder="ABC1234"
+            maxlength="7"
+            required
+            class="w-full bg-slate-700 border border-slate-600 rounded-lg px-4 py-2 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+        </div>
+
+        <div>
+          <label class="block text-sm font-semibold text-gray-300 mb-2">Chassi</label>
+          <input 
+            type="text" 
+            [(ngModel)]="formData.chassi" 
+            name="chassi"
+            placeholder="9BWZZZ377VT004251"
+            maxlength="17"
+            required
+            class="w-full bg-slate-700 border border-slate-600 rounded-lg px-4 py-2 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+        </div>
+
+        <div>
+          <label class="block text-sm font-semibold text-gray-300 mb-2">Renavam</label>
+          <input 
+            type="text" 
+            [(ngModel)]="formData.renavam" 
+            name="renavam"
+            placeholder="12345678901"
+            maxlength="11"
+            required
+            class="w-full bg-slate-700 border border-slate-600 rounded-lg px-4 py-2 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-semibold text-gray-300 mb-2">Marca</label>
+            <input 
+              type="text" 
+              [(ngModel)]="formData.marca" 
+              name="marca"
+              placeholder="Honda"
+              required
+              class="w-full bg-slate-700 border border-slate-600 rounded-lg px-4 py-2 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+          </div>
+
+          <div>
+            <label class="block text-sm font-semibold text-gray-300 mb-2">Ano</label>
+            <input 
+              type="number" 
+              [(ngModel)]="formData.ano" 
+              name="ano"
+              [min]="1900"
+              [max]="new Date().getFullYear() + 1"
+              required
+              class="w-full bg-slate-700 border border-slate-600 rounded-lg px-4 py-2 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-sm font-semibold text-gray-300 mb-2">Modelo</label>
+          <input 
+            type="text" 
+            [(ngModel)]="formData.modelo" 
+            name="modelo"
+            placeholder="Civic"
+            required
+            class="w-full bg-slate-700 border border-slate-600 rounded-lg px-4 py-2 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+        </div>
+
+        <!-- Modal Actions -->
+        <div class="flex gap-3 pt-4">
+          <button 
+            type="button"
+            (click)="closeModal()"
+            class="flex-1 bg-gray-600 hover:bg-gray-700 text-white font-semibold py-2 px-4 rounded-lg transition-all">
+            Cancelar
+          </button>
+          <button 
+            type="submit"
+            class="flex-1 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-semibold py-2 px-4 rounded-lg transition-all">
+            {{ editingVehicle ? 'Atualizar' : 'Criar' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

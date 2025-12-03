@@ -1,0 +1,77 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: vehicle_postgres
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: vehicle_db
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - vehicle_network
+
+  redis:
+    image: redis:7-alpine
+    container_name: vehicle_redis
+    ports:
+      - "6380:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - vehicle_network
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: vehicle_rabbitmq
+    ports:
+      - "5673:5672"
+      - "15673:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: user
+      RABBITMQ_DEFAULT_PASS: password
+    networks:
+      - vehicle_network
+
+  backend:
+    build: ./backend
+    container_name: vehicle_backend
+    ports:
+      - "3001:3000"
+    environment:
+      DATABASE_HOST: postgres
+      DATABASE_PORT: 5432
+      DATABASE_USER: user
+      DATABASE_PASSWORD: password
+      DATABASE_NAME: vehicle_db
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      RABBITMQ_URL: amqp://user:password@rabbitmq:5672
+    depends_on:
+      - postgres
+      - redis
+      - rabbitmq
+    networks:
+      - vehicle_network
+
+  frontend:
+    build: ./frontend
+    container_name: vehicle_frontend
+    ports:
+      - "4201:80"
+    depends_on:
+      - backend
+    networks:
+      - vehicle_network
+
+networks:
+  vehicle_network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:
