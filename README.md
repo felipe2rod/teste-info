@@ -30,7 +30,7 @@ Só isso mesmo. Todo o resto roda em containers, então não precisa instalar No
 
 1. **Clone o repositório**
    ```bash
-   git clone <seu-repo>
+   git clone https://github.com/felipe2rod/teste-info.git
    cd teste_info
    ```
 
