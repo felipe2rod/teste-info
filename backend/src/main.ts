@@ -1,18 +1,17 @@
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { Transport, MicroserviceOptions } from '@nestjs/microservices';
+import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
-  // Enable CORS
   app.enableCors({
     origin: ['http://localhost:4201', 'http://localhost:4200'],
     credentials: true,
   });
 
-  // Global validation pipe
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
@@ -21,7 +20,17 @@ async function bootstrap() {
     }),
   );
 
-  // Connect microservice for RabbitMQ worker
+  const config = new DocumentBuilder()
+    .setTitle('Vehicle Management API')
+    .setDescription('API documentation for the Vehicle Management System')
+    .setVersion('1.0')
+    .addTag('vehicles')
+    .addTag('brands')
+    .addTag('models')
+    .build();
+  const document = SwaggerModule.createDocument(app, config);
+  SwaggerModule.setup('api', app, document);
+
   app.connectMicroservice<MicroserviceOptions>({
     transport: Transport.RMQ,
     options: {

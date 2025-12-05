@@ -3,11 +3,13 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { Vehicle, CreateVehicleDto, UpdateVehicleDto } from '../models/vehicle.model';
 
+import { environment } from '../../environments/environment';
+
 @Injectable({
     providedIn: 'root'
 })
 export class VehicleService {
-    private apiUrl = 'http://localhost:3001/vehicles';
+    private apiUrl = `${environment.apiUrl}/vehicles`;
 
     constructor(private http: HttpClient) { }
 

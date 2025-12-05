@@ -38,7 +38,10 @@ services:
       - vehicle_network
 
   backend:
-    build: ./backend
+    build: 
+      context: ./backend
+      dockerfile: Dockerfile
+      target: runtime
     container_name: vehicle_backend
     ports:
       - "3001:3000"
@@ -51,20 +54,107 @@ services:
       REDIS_HOST: redis
       REDIS_PORT: 6379
       RABBITMQ_URL: amqp://user:password@rabbitmq:5672
+      LOKI_HOST: http://loki:3100
+      NODE_ENV: production
     depends_on:
       - postgres
       - redis
       - rabbitmq
     networks:
       - vehicle_network
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "3000"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  backend-ssl:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: production
+    container_name: vehicle_backend_ssl
+    ports:
+      - "3443:443"
+      - "8081:80"
+    volumes:
+      - ./backend/ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - backend
+    networks:
+      - vehicle_network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80/health", "||", "exit", "1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      target: http
     container_name: vehicle_frontend
     ports:
       - "4201:80"
     depends_on:
       - backend
+    networks:
+      - vehicle_network
+
+  frontend-ssl:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      target: https
+    container_name: vehicle_frontend_ssl
+    ports:
+      - "4443:443"
+      - "8080:80"
+    volumes:
+      - ./frontend/ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - backend-ssl
+    networks:
+      - vehicle_network
+
+  loki:
+    image: grafana/loki:2.9.0
+    container_name: vehicle_loki
+    ports:
+      - "3100:3100"
+    command: -config.file=/etc/loki/local-config.yaml
+    networks:
+      - vehicle_network
+    volumes:
+      - loki_data:/loki
+
+  promtail:
+    image: grafana/promtail:2.9.0
+    container_name: vehicle_promtail
+    volumes:
+      - ./backend/logs:/var/log/backend:ro
+      - ./promtail-config.yml:/etc/promtail/config.yml
+    command: -config.file=/etc/promtail/config.yml
+    depends_on:
+      - loki
+    networks:
+      - vehicle_network
+
+  grafana:
+    image: grafana/grafana:10.2.0
+    container_name: vehicle_grafana
+    ports:
+      - "3002:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning
+    depends_on:
+      - loki
     networks:
       - vehicle_network
 
@@ -75,3 +165,5 @@ networks:
 volumes:
   postgres_data:
   redis_data:
+  loki_data:
+  grafana_data:
